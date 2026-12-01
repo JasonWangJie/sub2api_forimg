@@ -1,5 +1,37 @@
 # AI 交接文档
 
+## 2026-12-01 当前交接 HTTP/HTTPS 生成结果冒烟复验
+
+- 本地 HTTP RoundTripper 模拟真实成品响应，`TestGeneratedImageDownloadFetchesHTTPResultWhenEnabled` 与 HTTP/HTTPS、降级、内网、公网和格式校验用例通过。Handler 结果获取、部分暂存续跑、存储/计费幂等和失败不重复生成用例通过。[冒烟记录](开发台账.md#2026-12-01-httphttps-生成结果冒烟复验)
+- 冒烟未调用真实供应商、生产对象存储、生产 API 或账单，不能视为生产验收。生产仍未发布，历史人工任务仍不会自动恢复。
+- 本地 HEAD=`a66ac6707a69d7a9ca59b3d0980150dcb4f8e128`，工作树保留本轮源码、前端和三份记录修改，describe=`v0.1.173.76-1-ga66ac67-dirty`，源码 VERSION=`0.1.173.76`。
+
+## 2026-12-01 当前交接 上游成品 HTTP/HTTPS 下载兼容
+
+- 本地代码新增 `async_image.allow_generated_http`，默认 `true`。它只作用于上游生成结果 URL，参考图下载继续 HTTPS-only。生成结果下载和分辨率监控均传入该运行值，HTTP/HTTPS 共用公网地址、无凭据、大小、像素、真实格式和重定向校验，禁止 HTTPS→HTTP 降级。[实现和验证](开发台账.md#2026-12-01-上游成品-httphttps-下载兼容)
+- 管理端 `/admin/backups/image-storage` 的异步运行参数页新增中英文开关，配置文件和 `ASYNC_IMAGE_ALLOW_GENERATED_HTTP` 也可设置。旧任务已持久化的人工决定不会自动重放，生产尚未发布。
+- 本地 HEAD=`a66ac6707a69d7a9ca59b3d0980150dcb4f8e128`，工作树保留既有三份记录修改及本轮源码/文档，describe=`v0.1.173.76-1-ga66ac67-dirty`，源码 VERSION=`0.1.173.76`。后端、前端定向验证结果见开发台账。
+
+## 2026-12-01 当前交接 禁止下载阶段换账号导致任务挂起
+
+- 生产规则第 7 版已生效。停用了规则 `e69a90ae842542bcea6fe7bb4e9b2582` 的 Gemini `download/result_fetch` 换账号动作。第 5 版的生成阶段规则 `503e27d9f5c6996bdfd9ec2851c6b660` 仍保留，后续生成失败继续换账号。
+- 任务 `asyncimg_12cd7b418ff71631b22e74be65af4819` 命中第 6 版下载规则时，第一张 JPEG 已暂存，第二张 HTTP 地址校验失败，因已有产出保护而进入 `upstream_succeeded + manual`。第 7 版预览已不再命中。旧人工决定不会自动释放，未终止该任务。
+- 继续排查时关注 `safe_to_retry=false`、`has_output=true` 和 `protect_existing_output`。后续无规则命中的同类下载错误应写入 `result_fetch_failed` 并结束任务，不会新建人工挂起状态。
+- 本地 HEAD=`a66ac6707a69d7a9ca59b3d0980150dcb4f8e128`，工作树保留三份既有记录修改，describe=`v0.1.173.76-1-ga66ac67-dirty`，源码 VERSION=`0.1.173.76`。本轮修改了生产规则，未发布程序。
+
+## 2026-11-30 当前交接 换账号规则限定生成阶段
+
+- 15:47:03 线上规则第 5 版生效，`invalid generated image` 只匹配 `submit`，固定 3 秒后换账号一次。真实历史事件 2043、2044 在新规则预览均为 `source=none`，合成生成请求仍可命中换账号。实际事件 2059 按内置路径结束为 `result_fetch_failed`。[操作和验证](开发台账.md#2026-11-30-换账号规则限定生成阶段)
+- 16:25 只读复核任务 `asyncimg_67b6c26a995fb6f51dd7c3f2a6ae10b8`。一次上游调用的 `succeeded` 审计对应请求日志「上游成功」，随后第二个 HTTP 成品来源触发第 5 版下载事件 2104，`source=none`，任务明确失败。首张暂存和加密快照于 12-01 16:23:05 到期，成品和本站结算尚未落账。
+- 保存规则只写版本与当前指针。先前挂起的 29 条仍为人工核对，两条指定任务的快照分别于 12-01 15:30:18、15:30:59 到期。第二个来源为 HTTP，`safe_to_retry=false`，历史任务交付需独立处理。
+- 本地 HEAD=`a66ac6707a69d7a9ca59b3d0980150dcb4f8e128`，`main...origin/main`，describe=`v0.1.173.76-1-ga66ac67-dirty`，源码 VERSION=`0.1.173.76`。本轮生产变更仅目标规则修订，未发布程序。
+
+## 2026-11-30 当前交接 上游已完成状态积压生产诊断
+
+- 生产 `0.1.173.76 / 03a2693bd3148761149cf4cdb200bd3840585352`。两条指定任务各有一张已暂存 JPEG 和一个被拒绝的 HTTP 图片来源。结果下载校验发生于网络请求前。第 4 版规则 `invalid generated image` 没有限制阶段，命中后由已有产出保护写入人工核对。主状态保留 `upstream_succeeded`，自动扫描跳过。北京时间 15:39:02 的同类挂起共 25 条，均为 43 号账号。[取证和可恢复期限](开发台账.md#2026-11-30-上游已完成状态积压生产诊断)
+- 继续诊断时用 `async_image_retry_state.event_id` 关联决策 `fact` 与 `decision`，结合 `async_image_result_fetches` 和暂存行核对进度。永久 URL 校验失败的人工状态缺少现有恢复入口所需的 `safe_to_retry=true`。结果快照到期后会清理，人工任务记录仍可核对。两条快照只证实来源形态，尚未验证 HTTP 来源与已暂存 JPEG 的关系。
+- 本地 HEAD=`a66ac6707a69d7a9ca59b3d0980150dcb4f8e128`，`main...origin/main`，同步三份记录后 describe=`v0.1.173.76-1-ga66ac67-dirty`，源码 VERSION=`0.1.173.76`。生产只读取证，本轮未更改规则、恢复任务或发布。
+
 ## 2026-11-26 当前交接：规则中心本地冒烟复验
 
 - 人工核对中的下载任务按持久失败事实的 `safe_to_retry`、结果快照期限和当前任务阶段判断恢复资格，数据库的恢复事务会再核验一次。前端双语初始版本标签和下载确认文案已补齐。

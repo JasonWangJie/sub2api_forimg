@@ -31,6 +31,7 @@ func TestAsyncImageRuntimeConfigOldJSONGetsRetryDefaults(t *testing.T) {
 	require.Equal(t, 16, cfg.TotalMaxRetries)
 	require.Equal(t, 20, cfg.RetryJitterPercent)
 	require.Equal(t, 900, cfg.RetryAfterMaxSeconds)
+	require.True(t, cfg.AllowGeneratedHTTP)
 	require.False(t, cfg.AutoArchiveToLibrary)
 }
 
@@ -39,10 +40,12 @@ func TestAsyncRuntimeFromConfigMapsImageCircuitBreakerSettings(t *testing.T) {
 		ImageCircuitBreakerEnabled:          true,
 		ImageCircuitBreakerFailureThreshold: 7,
 		ImageCircuitBreakerCooldownSeconds:  900,
+		AllowGeneratedHTTP:                  true,
 	})
 	require.True(t, cfg.ImageCircuitBreakerEnabled)
 	require.Equal(t, 7, cfg.ImageCircuitBreakerFailureThreshold)
 	require.Equal(t, 900, cfg.ImageCircuitBreakerCooldownSeconds)
+	require.True(t, cfg.AllowGeneratedHTTP)
 }
 
 func TestAsyncImageRuntimeConfigPreservesExplicitAutoArchivePolicy(t *testing.T) {

@@ -112,6 +112,41 @@ func TestGeneratedImageDownloadRejectsUnsafeURLsAndRedirects(t *testing.T) {
 	require.ErrorContains(t, d.checkGeneratedRedirect(req, []*http.Request{{}}), "credentials")
 }
 
+func TestGeneratedImageDownloadAllowsOptInHTTPWithoutHTTPSDowngrade(t *testing.T) {
+	d := AsyncImageReferenceDownloader{AllowGeneratedHTTP: true, MaxRedirects: 3}
+	require.NoError(t, d.ValidateGeneratedRemoteURL(context.Background(), "http://1.1.1.1/image.png"))
+	require.Error(t, d.ValidateGeneratedRemoteURL(context.Background(), "http://127.0.0.1/image.png"))
+
+	httpsURL, err := url.Parse("https://1.1.1.1/image.png")
+	require.NoError(t, err)
+	httpURL, err := url.Parse("http://1.1.1.1/image.png")
+	require.NoError(t, err)
+	require.ErrorContains(t, d.checkGeneratedRedirect(&http.Request{URL: httpURL}, []*http.Request{{URL: httpsURL}}), "downgrade")
+	require.NoError(t, d.checkGeneratedRedirect(&http.Request{URL: httpURL}, []*http.Request{{URL: httpURL}}))
+}
+
+func TestGeneratedImageDownloadFetchesHTTPResultWhenEnabled(t *testing.T) {
+	pngData := mustDecodeAsyncImagePNG(t)
+	d := AsyncImageReferenceDownloader{AllowGeneratedHTTP: true, MaxBytes: 1 << 20, MaxPixels: 100}
+	require.NoError(t, d.ValidateGeneratedRemoteURL(context.Background(), "http://1.1.1.1/image.png"))
+	client := &http.Client{Transport: generatedImageRoundTripFunc(func(req *http.Request) (*http.Response, error) {
+		require.Equal(t, "http", req.URL.Scheme)
+		return &http.Response{
+			StatusCode:    http.StatusOK,
+			ContentLength: int64(len(pngData)),
+			Header:        http.Header{"Content-Type": []string{"image/jpeg"}},
+			Body:          io.NopCloser(bytes.NewReader(pngData)),
+			Request:       req,
+		}, nil
+	})}
+	parsed, err := url.Parse("http://1.1.1.1/image.png")
+	require.NoError(t, err)
+	ref, err := d.fetchRemoteImage(context.Background(), parsed, client, true)
+	require.NoError(t, err)
+	require.Equal(t, "image/png", ref.MIMEType)
+	require.Equal(t, pngData, ref.Data)
+}
+
 func TestGeneratedImageDownloadExpiredURLAndTimeoutDoNotExposeSignature(t *testing.T) {
 	u, err := url.Parse("https://cdn.example/result?sig=do-not-leak")
 	require.NoError(t, err)

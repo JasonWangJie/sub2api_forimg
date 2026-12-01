@@ -157,6 +157,8 @@ export default {
         asyncPublicBaseUrlHint: 'Used for task query URLs. After admin settings are saved, the UI wins (site/API URL can fill an empty value here); config.yaml async_image applies only when admin settings were never saved.',
         autoArchiveToLibrary: 'Automatically add successful async results to personal library',
         autoArchiveToLibraryHint: 'When disabled, results are still stored and returned by URL, but no personal-library record is created and library logical-byte quota is not consumed.',
+        allowGeneratedHttp: 'Allow HTTP URLs for upstream-generated results',
+        allowGeneratedHttpHint: 'Affects generated result URLs only. Reference images still require HTTPS. Public-host, credential, size, pixel, and image-format checks remain active, and HTTPS-to-HTTP downgrade redirects are rejected.',
         imageCircuitBreakerEnabled: 'Enable consecutive-failure circuit breaker',
         imageCircuitBreakerHint: 'Pause an account after consecutive sync or async image failures. One success resets the counter.',
         imageCircuitBreakerFailureThreshold: 'Consecutive failure threshold',

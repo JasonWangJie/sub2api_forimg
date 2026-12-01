@@ -383,6 +383,7 @@ type AsyncImageConfig struct {
 	ReferenceCacheTTLSeconds            int      `mapstructure:"reference_cache_ttl_seconds"`
 	ReferenceCacheMaxBytes              int64    `mapstructure:"reference_cache_max_bytes"`
 	DownloadMaxRedirects                int      `mapstructure:"download_max_redirects"`
+	AllowGeneratedHTTP                  bool     `mapstructure:"allow_generated_http"`
 	UploadTimeoutSeconds                int      `mapstructure:"upload_timeout_seconds"`
 	UploadPerMinute                     int      `mapstructure:"upload_per_minute"`
 	MaxInputBytesPerKey                 int64    `mapstructure:"max_input_bytes_per_key"`
@@ -2442,6 +2443,7 @@ func setDefaults() {
 	viper.SetDefault("async_image.reference_cache_ttl_seconds", 60)
 	viper.SetDefault("async_image.reference_cache_max_bytes", int64(128*1024*1024))
 	viper.SetDefault("async_image.download_max_redirects", 3)
+	viper.SetDefault("async_image.allow_generated_http", true)
 	viper.SetDefault("async_image.upload_timeout_seconds", 300)
 	viper.SetDefault("async_image.upload_per_minute", 20)
 	viper.SetDefault("async_image.max_input_bytes_per_key", int64(1<<30))

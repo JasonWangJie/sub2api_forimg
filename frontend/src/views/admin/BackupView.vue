@@ -213,6 +213,13 @@
                 <span class="mt-1 block">{{ t('admin.backup.imageStorage.imageCircuitBreakerHint') }}</span>
               </label>
             </div>
+            <div class="md:col-span-2 lg:col-span-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50/50 p-3 dark:border-amber-900/60 dark:bg-amber-950/20">
+              <input id="async-allow-generated-http" v-model="imageStorageForm.async_image.allow_generated_http" type="checkbox" class="mt-0.5" />
+              <label for="async-allow-generated-http" class="text-xs text-gray-600 dark:text-gray-400">
+                <span class="font-medium text-gray-700 dark:text-gray-200">{{ t('admin.backup.imageStorage.allowGeneratedHttp') }}</span>
+                <span class="mt-1 block">{{ t('admin.backup.imageStorage.allowGeneratedHttpHint') }}</span>
+              </label>
+            </div>
             <div>
               <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">{{ t('admin.backup.imageStorage.imageCircuitBreakerFailureThreshold') }}</label>
               <input v-model.number="imageStorageForm.async_image.image_circuit_breaker_failure_threshold" type="number" min="1" max="100" class="input w-full" />
@@ -850,6 +857,7 @@ const imageStorageForm = ref<ImageStorageConfig>({
     reference_cache_ttl_seconds: 60,
     reference_cache_max_bytes: 128 * 1024 * 1024,
     download_max_redirects: 3,
+    allow_generated_http: true,
     signed_url_expiry_seconds: 3600,
     input_retention_hours: 24,
     upload_per_minute: 20,

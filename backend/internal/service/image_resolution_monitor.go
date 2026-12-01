@@ -117,6 +117,7 @@ func (m *ImageResolutionMonitor) worker() {
 						downloader.MaxPixels = cfg.DownloadMaxPixels
 					}
 					downloader.MaxRedirects = cfg.DownloadMaxRedirects
+					downloader.AllowGeneratedHTTP = cfg.AllowGeneratedHTTP
 				}
 			}
 			for _, source := range job.sources {

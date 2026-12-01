@@ -165,6 +165,7 @@ export interface AsyncImageRuntimeConfig {
   reference_cache_ttl_seconds: number
   reference_cache_max_bytes: number
   download_max_redirects: number
+  allow_generated_http: boolean
   signed_url_expiry_seconds: number
   input_retention_hours: number
   upload_per_minute: number

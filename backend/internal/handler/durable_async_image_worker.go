@@ -1828,8 +1828,9 @@ func validateGeneratedAsyncImage(data []byte, _ string, cfg service.AsyncImageRu
 func generatedAsyncImageDownloader(cfg service.AsyncImageRuntimeConfig) service.AsyncImageReferenceDownloader {
 	return service.AsyncImageReferenceDownloader{
 		MaxBytes: cfg.DownloadMaxBytes, MaxPixels: cfg.DownloadMaxPixels,
-		Timeout:      time.Duration(cfg.DownloadTimeoutSeconds) * time.Second,
-		MaxRedirects: cfg.DownloadMaxRedirects,
+		Timeout:            time.Duration(cfg.DownloadTimeoutSeconds) * time.Second,
+		MaxRedirects:       cfg.DownloadMaxRedirects,
+		AllowGeneratedHTTP: cfg.AllowGeneratedHTTP,
 	}
 }
 

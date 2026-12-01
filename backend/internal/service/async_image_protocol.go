@@ -517,15 +517,16 @@ func (r *AsyncImageReference) DataURI() string {
 }
 
 type AsyncImageReferenceDownloader struct {
-	MaxBytes     int64
-	MaxPixels    int64
-	Timeout      time.Duration
-	MaxRedirects int
-	Resolver     *net.Resolver
-	Budget       *AsyncImageReferenceBudget
-	BoundLoader  AsyncImageBoundReferenceLoader
-	FetchGate    *AsyncImageFetchGate
-	Cache        *AsyncImageReferenceCache
+	MaxBytes           int64
+	MaxPixels          int64
+	Timeout            time.Duration
+	MaxRedirects       int
+	AllowGeneratedHTTP bool
+	Resolver           *net.Resolver
+	Budget             *AsyncImageReferenceBudget
+	BoundLoader        AsyncImageBoundReferenceLoader
+	FetchGate          *AsyncImageFetchGate
+	Cache              *AsyncImageReferenceCache
 }
 
 // AsyncImageFetchGate limits only local reference downloads; it never holds a
@@ -678,6 +679,24 @@ func (d AsyncImageReferenceDownloader) ValidateRemoteURL(ctx context.Context, ra
 	return validateAsyncImagePublicHost(ctx, d.resolver(), parsed.Hostname())
 }
 
+// ValidateGeneratedRemoteURL always accepts HTTPS and optionally accepts HTTP
+// for providers that expose completed results over HTTP. Both schemes retain
+// the public-host SSRF check.
+func (d AsyncImageReferenceDownloader) ValidateGeneratedRemoteURL(ctx context.Context, rawURL string) error {
+	rawURL = strings.TrimSpace(rawURL)
+	parsed, err := url.Parse(rawURL)
+	if err != nil || parsed.Hostname() == "" ||
+		(!strings.EqualFold(parsed.Scheme, "https") &&
+			(!d.AllowGeneratedHTTP || !strings.EqualFold(parsed.Scheme, "http"))) {
+		message := "generated image URL must be an absolute HTTPS URL or an image data URI"
+		if d.AllowGeneratedHTTP {
+			message = "generated image URL must be an absolute HTTP or HTTPS URL or an image data URI"
+		}
+		return errors.New(message)
+	}
+	return validateAsyncImagePublicHost(ctx, d.resolver(), parsed.Hostname())
+}
+
 func (d AsyncImageReferenceDownloader) AcceptRemoteURL(ctx context.Context, rawURL string) error {
 	if err := d.ValidateRemoteURL(ctx, rawURL); err != nil {
 		return err
@@ -755,7 +774,11 @@ func (d AsyncImageReferenceDownloader) download(ctx context.Context, rawURL stri
 		}
 		return d.accept(reference)
 	}
-	if err := d.ValidateRemoteURL(ctx, rawURL); err != nil {
+	if generated {
+		if err := d.ValidateGeneratedRemoteURL(ctx, rawURL); err != nil {
+			return nil, &AsyncImageReferenceDownloadError{Phase: "validate", Err: err}
+		}
+	} else if err := d.ValidateRemoteURL(ctx, rawURL); err != nil {
 		return nil, &AsyncImageReferenceDownloadError{Phase: "validate", Err: err}
 	}
 	parsed, err := url.Parse(rawURL)
@@ -808,7 +831,23 @@ func (d AsyncImageReferenceDownloader) checkGeneratedRedirect(req *http.Request,
 	if req.URL != nil && req.URL.User != nil {
 		return errors.New("generated image redirect must not contain credentials")
 	}
-	return d.checkRedirect(req, via)
+	if len(via) >= d.maxRedirects() {
+		return errors.New("reference image redirect limit exceeded")
+	}
+	if req.URL == nil || (!strings.EqualFold(req.URL.Scheme, "https") &&
+		(!d.AllowGeneratedHTTP || !strings.EqualFold(req.URL.Scheme, "http"))) {
+		message := "generated image redirects must use HTTPS"
+		if d.AllowGeneratedHTTP {
+			message = "generated image redirects must use HTTP or HTTPS when generated HTTP is enabled"
+		}
+		return errors.New(message)
+	}
+	if len(via) > 0 && via[len(via)-1].URL != nil &&
+		strings.EqualFold(via[len(via)-1].URL.Scheme, "https") &&
+		strings.EqualFold(req.URL.Scheme, "http") {
+		return errors.New("generated image redirect cannot downgrade from HTTPS to HTTP")
+	}
+	return validateAsyncImagePublicHost(req.Context(), d.resolver(), req.URL.Hostname())
 }
 
 func (d AsyncImageReferenceDownloader) checkRedirect(req *http.Request, via []*http.Request) error {

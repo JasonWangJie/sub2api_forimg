@@ -157,6 +157,8 @@ export default {
         asyncPublicBaseUrlHint: '任务查询 URL 用此域名。管理端已保存时以界面为准（上方站点/API 地址可补空）；config.yaml 的 async_image 仅在从未保存过管理端配置时生效。',
         autoArchiveToLibrary: '异步成功结果自动进入个人图库',
         autoArchiveToLibraryHint: '关闭后仍保存异步结果并返回图片地址，但不创建个人图库记录，也不会消耗图库逻辑字节配额。',
+        allowGeneratedHttp: '允许上游生成结果使用 HTTP 地址',
+        allowGeneratedHttpHint: '仅影响上游返回的成品地址，参考图仍要求 HTTPS。仍执行公网地址、无凭据、大小、像素和图片格式校验，并禁止 HTTPS 降级到 HTTP。',
         imageCircuitBreakerEnabled: '启用图片账号连续失败熔断',
         imageCircuitBreakerHint: '同步或异步生图中，同一账号连续失败达到阈值后暂停调度；成功一次会清零连续失败次数。',
         imageCircuitBreakerFailureThreshold: '连续失败阈值',

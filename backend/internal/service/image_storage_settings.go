@@ -256,6 +256,7 @@ type AsyncImageRuntimeConfig struct {
 	ReferenceCacheTTLSeconds            int      `json:"reference_cache_ttl_seconds"`
 	ReferenceCacheMaxBytes              int64    `json:"reference_cache_max_bytes"`
 	DownloadMaxRedirects                int      `json:"download_max_redirects"`
+	AllowGeneratedHTTP                  bool     `json:"allow_generated_http"`
 	UploadTimeoutSeconds                int      `json:"upload_timeout_seconds"`
 	UploadPerMinute                     int      `json:"upload_per_minute"`
 	MaxInputBytesPerKey                 int64    `json:"max_input_bytes_per_key"`
@@ -1074,6 +1075,7 @@ func asyncRuntimeFromConfig(in config.AsyncImageConfig) AsyncImageRuntimeConfig 
 	out.ReferenceCacheTTLSeconds = in.ReferenceCacheTTLSeconds
 	out.ReferenceCacheMaxBytes = in.ReferenceCacheMaxBytes
 	out.DownloadMaxRedirects = in.DownloadMaxRedirects
+	out.AllowGeneratedHTTP = in.AllowGeneratedHTTP
 	out.UploadTimeoutSeconds = in.UploadTimeoutSeconds
 	out.UploadPerMinute = in.UploadPerMinute
 	out.MaxInputBytesPerKey = in.MaxInputBytesPerKey
@@ -1126,6 +1128,7 @@ func defaultAsyncImageRuntimeConfig() AsyncImageRuntimeConfig {
 		ReferenceCacheTTLSeconds:            60,
 		ReferenceCacheMaxBytes:              128 << 20,
 		DownloadMaxRedirects:                3,
+		AllowGeneratedHTTP:                  true,
 		UploadTimeoutSeconds:                300,
 		UploadPerMinute:                     20,
 		MaxInputBytesPerKey:                 1 << 30,

@@ -158,6 +158,8 @@ JSON 的 SVG 字段为嵌套对象，例如以下**参数片段**；`SVG_AUTHOR_
 
 成功查询统一通过 `data[].url` 返回完整文件，不内联 SVG，也不逐帧返回 GIF。按实际文件格式保留扩展名和 MIME：GIF 为 `.gif` / `image/gif`，SVG 为 `.svg` / `image/svg+xml`；不要统一另存为 PNG。
 
+上游返回的成品来源 URL 可按 `async_image.allow_generated_http` 运行设置接受 HTTP 或 HTTPS，默认允许两种协议。该设置只影响上游生成结果，不影响客户端提交的参考图，参考图仍要求 HTTPS 或图片 data URI。两种协议都继续执行公网 DNS/IP、无 URL 凭据、大小、像素、重定向和真实图片格式校验；HTTPS 成品地址不得重定向降级到 HTTP。
+
 结果受字节和像素限制。GIF 最多 16 帧，画布和所有帧矩形的累计像素均受现有下载像素上限约束。SVG 仅接受有有效尺寸或 `viewBox` 的静态、自包含内容；脚本、事件、外部资源、嵌入栅格图、动画及 DTD/实体等会被拒绝。参考图与普通上传仍仅使用 PNG、JPEG、WebP。完整说明见[结果转存与格式兼容](wiki-new/异步生图结果转存与格式兼容.md)。
 
 ## 4. 受理、查询与下载
